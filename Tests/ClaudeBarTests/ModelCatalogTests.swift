@@ -99,6 +99,21 @@ final class ModelCatalogTests: XCTestCase {
         XCTAssertEqual(c.resolve("gpt-7-nova")?.basedOn, "gpt-6-astra")
     }
 
+    func testUnknownModelIsPricedAsThePlainModelOfTheNewestVersion() {
+        var entries = catalog.entries
+        for (id, input) in [("claude-opus-5-5", 4.0), ("claude-opus-5-5-fast", 8.0), ("claude-opus-5.5", 5.4)] {
+            entries[id] = entry(id, provider: "anthropic", family: "opus", input: input, output: 20, read: 0.2, write: 5, context: 1_000_000)
+        }
+        XCTAssertEqual(ModelCatalog(generatedAt: Date(), entries: entries).resolve("claude-opus-7")?.basedOn, "claude-opus-5-5",
+                       "not its fast mode, nor a reseller's entry for it")
+    }
+
+    func testGpt35IsNotTheNewestVersion() throws {
+        XCTAssertEqual(ModelIdNormalizer.version(of: "gpt-35-turbo"), 3.5)
+        let basedOn = try XCTUnwrap(ModelCatalog.bundled().resolve("gpt-99")?.basedOn)
+        XCTAssertFalse(basedOn.hasPrefix("gpt-35"), basedOn)
+    }
+
     func testCodableRoundTrip() throws {
         let data = try JSONEncoder().encode(catalog)
         let decoded = try JSONDecoder().decode(ModelCatalog.self, from: data)
