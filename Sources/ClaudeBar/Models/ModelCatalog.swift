@@ -47,6 +47,8 @@ enum ModelIdNormalizer {
         let digits = after.isEmpty ? Array(before) : Array(after)
         // A generation is at most two digits; anything longer is a date or build number, not a minor.
         guard let majorText = digits.first, majorText.count <= 2, let major = Double(majorText) else { return nil }
+        // Azure's spelling of 3.5
+        if majorText == "35", parts[familyIdx] == "gpt" { return 3.5 }
         let minorText = digits.dropFirst().first
         let minor = (minorText?.count ?? 0) <= 2 ? (minorText.flatMap(Double.init) ?? 0) : 0
         return major + minor / 10
@@ -72,7 +74,12 @@ struct ModelCatalog: Codable, Sendable {
         let candidates = entries.values.filter { $0.family == family && $0.provider == provider }
         guard let best = candidates.max(by: { a, b in
             let va = ModelIdNormalizer.version(of: a.id) ?? 0, vb = ModelIdNormalizer.version(of: b.id) ?? 0
-            return va == vb ? a.id < b.id : va < vb
+            if va != vb { return va < vb }
+            guard provider == "anthropic" else { return a.id < b.id }
+            // One version's entries: the plain model's, not a longer id's (a fast mode, a variant) nor
+            // "opus-5.5", a reseller's spelling and price beside Anthropic's own "opus-5-5" ("-" < ".").
+            // The others' newest versions have no plain id to prefer.
+            return a.id.count != b.id.count ? a.id.count > b.id.count : a.id > b.id
         }) else { return nil }
         return Resolution(entry: best, isEstimated: true, basedOn: best.id)
     }
