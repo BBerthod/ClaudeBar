@@ -20,6 +20,18 @@ enum JSONLLocator {
             .sorted()
     }
 
+    /// The folder under `projects` where Claude Code keeps a working directory's transcripts:
+    /// the path with every character but ASCII letters and digits replaced by "-", so
+    /// `/Users/me/my_app.v2` is in `-Users-me-my-app-v2`.
+    nonisolated static func projectFolderName(forWorkingDirectory path: String) -> String {
+        String(path.utf16.map { unit -> Character in
+            switch unit {
+            case 48...57, 65...90, 97...122: return Character(UnicodeScalar(UInt8(unit)))
+            default: return "-"
+            }
+        })
+    }
+
     /// Finds direct session transcripts and nested `<session>/subagents/*.jsonl` files.
     nonisolated static func files(inProjectDirectory projectDirectory: String) -> [String] {
         let fm = FileManager.default

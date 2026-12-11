@@ -148,7 +148,7 @@ final class SessionService {
                             cacheCreation: 0
                         )
                     }
-                    let jsonlPath = projectsDir + "/" + session.cwd.replacingOccurrences(of: "/", with: "-") + "/" + session.sessionId + ".jsonl"
+                    let jsonlPath = projectsDir + "/" + JSONLLocator.projectFolderName(forWorkingDirectory: session.cwd) + "/" + session.sessionId + ".jsonl"
                     if let attrs = try? fm.attributesOfItem(atPath: jsonlPath),
                        let mtime = attrs[.modificationDate] as? Date {
                         lastActivity[session.sessionId] = mtime
@@ -360,7 +360,7 @@ final class SessionService {
 
     /// Reads the tail of an active session's JSONL transcript and parses context details.
     nonisolated static func contextInfo(for session: ActiveSession, projectsDir: String) -> SessionContextInfo {
-        let encodedCwd = session.cwd.replacingOccurrences(of: "/", with: "-")
+        let encodedCwd = JSONLLocator.projectFolderName(forWorkingDirectory: session.cwd)
         let jsonlPath = projectsDir + "/" + encodedCwd + "/" + session.sessionId + ".jsonl"
 
         guard let handle = FileHandle(forReadingAtPath: jsonlPath) else {

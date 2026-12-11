@@ -150,6 +150,21 @@ final class TranscriptParsingTests: XCTestCase {
         XCTAssertEqual(parsedFirstActivity.timeIntervalSince1970, firstToday.timeIntervalSince1970, accuracy: 0.001)
     }
 
+    func testProjectFolderNameReplacesEveryCharacterButLettersAndDigits() {
+        XCTAssertEqual(JSONLLocator.projectFolderName(forWorkingDirectory: "/Users/me/app"), "-Users-me-app")
+        XCTAssertEqual(JSONLLocator.projectFolderName(forWorkingDirectory: "/Users/me/my_app v1.2"), "-Users-me-my-app-v1-2")
+        XCTAssertEqual(JSONLLocator.projectFolderName(forWorkingDirectory: "/Users/me/été"), "-Users-me--t-")
+    }
+
+    func testContextIsFoundForAProjectWithAnUnderscoreInItsName() throws {
+        let fixture = try makeProjectsRoot()
+        let session = ActiveSession(pid: 1, sessionId: "session-main", cwd: "/Users/me/my_app", startedAt: 0)
+        let line = try assistantLine(id: "one", date: Date(), sessionID: "session-main")
+        try writeJSONL([line], to: fixture.projects.appendingPathComponent("-Users-me-my-app/session-main.jsonl"))
+        let info = SessionService.contextInfo(for: session, projectsDir: fixture.projects.path)
+        XCTAssertEqual(info.tokens, 150)
+    }
+
     func testLocatorDiscoversAllProfilesAndNestedSubagentLayout() throws {
         let home = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
