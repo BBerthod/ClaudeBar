@@ -154,7 +154,8 @@ final class LiveStatsService {
             modelTokenCounts[entry.model, default: 0] += ioTokens
             snapshot.cost += messageCost(
                 model: entry.model, input: input, output: output,
-                cacheRead: cacheRead, cacheWrite: cacheWrite
+                cacheRead: cacheRead, cacheWrite: cacheWrite,
+                oneHourCacheWrite: CostCalculator.oneHourCacheWrites(inUsage: entry.usage)
             )
         }
         snapshot.tokensByModel = modelTokenCounts
@@ -177,11 +178,11 @@ final class LiveStatsService {
 
     private nonisolated static func messageCost(
         model: String, input: Int, output: Int,
-        cacheRead: Int, cacheWrite: Int
+        cacheRead: Int, cacheWrite: Int, oneHourCacheWrite: Int
     ) -> Double {
         CostCalculator.cost(
             modelId: model, input: input, output: output,
-            cacheRead: cacheRead, cacheCreation: cacheWrite
+            cacheRead: cacheRead, cacheCreation: cacheWrite, oneHourCacheCreation: oneHourCacheWrite
         )
     }
 }

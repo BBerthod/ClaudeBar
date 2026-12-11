@@ -4,6 +4,9 @@ All notable changes to ClaudeBar are documented here.
 
 ## [Unreleased]
 
+### Fixed
+- Cache writes for an hour are priced at twice the input price in the costs worked out from transcripts, not at the five-minute price (1.25 times).
+
 ## [1.4.3] — 2026-09-24
 
 ### Changed

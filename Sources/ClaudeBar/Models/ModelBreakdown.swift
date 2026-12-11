@@ -30,7 +30,8 @@ enum ModelBreakdown {
                     input: b.input,
                     output: b.output,
                     cacheRead: b.cacheRead,
-                    cacheCreation: b.cacheCreation
+                    cacheCreation: b.cacheCreation,
+                    oneHourCacheCreation: b.oneHourCacheCreation
                 )
             )
         }.sorted { $0.cost > $1.cost }

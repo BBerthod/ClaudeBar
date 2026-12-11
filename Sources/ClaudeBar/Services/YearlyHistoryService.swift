@@ -119,6 +119,7 @@ final class YearlyHistoryService {
                         let outputTokens = usageObj?["output_tokens"]                 as? Int ?? 0
                         let cacheRead    = usageObj?["cache_read_input_tokens"]       as? Int ?? 0
                         let cacheWrite   = usageObj?["cache_creation_input_tokens"]   as? Int ?? 0
+                        let oneHourCacheWrite = usageObj.map(CostCalculator.oneHourCacheWrites(inUsage:)) ?? 0
                         let totalTokens  = inputTokens + outputTokens + cacheRead + cacheWrite
 
                         // Deduplication key: same message on same day
@@ -139,7 +140,8 @@ final class YearlyHistoryService {
                                 input: inputTokens,
                                 output: outputTokens,
                                 cacheRead: cacheRead,
-                                cacheCreation: cacheWrite
+                                cacheCreation: cacheWrite,
+                                oneHourCacheCreation: oneHourCacheWrite
                             )
                         }
                         dayTokenMap[day, default: 0] += totalTokens
@@ -170,6 +172,7 @@ final class YearlyHistoryService {
                             model30dBreakdown[model, default: ModelTokenBreakdown()].output += outputTokens
                             model30dBreakdown[model, default: ModelTokenBreakdown()].cacheRead += cacheRead
                             model30dBreakdown[model, default: ModelTokenBreakdown()].cacheCreation += cacheWrite
+                            model30dBreakdown[model, default: ModelTokenBreakdown()].oneHourCacheCreation += oneHourCacheWrite
                         }
                     }
         }
