@@ -44,7 +44,10 @@ final class GeminiActivityServiceTests: XCTestCase {
 
     @MainActor private func service() -> GeminiActivityService {
         let fixedNow = now
-        return GeminiActivityService(cliDirectory: directory, now: { fixedNow }, disablePolling: true)
+        // The conversations' times are in this zone: "today" must not depend on the Mac's
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Paris")!
+        return GeminiActivityService(cliDirectory: directory, now: { fixedNow }, calendar: calendar, disablePolling: true)
     }
 
     @MainActor func testNotInstalledWithoutDirectory() async {
@@ -100,7 +103,8 @@ final class GeminiActivityServiceTests: XCTestCase {
         try Data("not a database".utf8).write(to: database)
         await service.refresh()
         XCTAssertEqual(service.activity, previous)
-        XCTAssertEqual(service.lastError, "sqlite3 exited 26")
+        // 26 (not a database) or, from newer versions of sqlite3, 1
+        XCTAssertTrue(["sqlite3 exited 26", "sqlite3 exited 1"].contains(service.lastError), service.lastError ?? "no error")
         try FileManager.default.removeItem(at: database)
         await service.refresh()
         XCTAssertNil(service.lastError)
