@@ -68,13 +68,27 @@ enum CostCalculator {
     }
 
     /// Direct USD cost from the four token types (no scaling; we have all types).
-    static func cost(modelId: String, input: Int, output: Int, cacheRead: Int, cacheCreation: Int) -> Double {
+    /// `oneHourCacheCreation` is the part of `cacheCreation` written to the cache for an hour.
+    static func cost(modelId: String, input: Int, output: Int, cacheRead: Int, cacheCreation: Int,
+                     oneHourCacheCreation: Int = 0) -> Double {
         let p = pricing(for: modelId)
         let mTok = 1_000_000.0
         return Double(input)         / mTok * p.inputPerMTok
              + Double(output)        / mTok * p.outputPerMTok
              + Double(cacheRead)     / mTok * p.cacheReadPerMTok
-             + Double(cacheCreation) / mTok * p.cacheWritePerMTok
+             + Double(cacheCreation - oneHourCacheCreation) / mTok * p.cacheWritePerMTok
+             + Double(oneHourCacheCreation) / mTok * p.inputPerMTok * oneHourCacheWritePriceOverInput
+    }
+
+    /// An hour's cache write costs twice the input price; the catalog has only the five-minute price.
+    static let oneHourCacheWritePriceOverInput = 2.0
+
+    /// How many of a transcript's `message.usage` cache writes were for an hour; none where it
+    /// does not say (they are then priced as five minutes').
+    static func oneHourCacheWrites(inUsage usage: [String: Any]) -> Int {
+        let breakdown = usage["cache_creation"] as? [String: Any]
+        let oneHourTokens = breakdown?["ephemeral_1h_input_tokens"] as? Int ?? 0
+        return min(max(oneHourTokens, 0), max(usage["cache_creation_input_tokens"] as? Int ?? 0, 0))
     }
 
     /// Estimates a model's cost from its share of cumulative input/output usage.

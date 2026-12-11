@@ -149,7 +149,8 @@ final class ProjectService {
                                 input: input,
                                 output: output,
                                 cacheRead: cacheRead,
-                                cacheCreation: cacheWrite
+                                cacheCreation: cacheWrite,
+                                oneHourCacheCreation: CostCalculator.oneHourCacheWrites(inUsage: usage)
                             )
                         }
 

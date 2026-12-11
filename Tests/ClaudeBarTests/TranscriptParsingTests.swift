@@ -150,6 +150,25 @@ final class TranscriptParsingTests: XCTestCase {
         XCTAssertEqual(parsedFirstActivity.timeIntervalSince1970, firstToday.timeIntervalSince1970, accuracy: 0.001)
     }
 
+    func testEveryScanPricesAnHoursCacheWrites() throws {
+        let fixture = try makeProjectsRoot()
+        let today = calendar.startOfDay(for: Date()).addingTimeInterval(60)
+        let line = try assistantLine(id: "one", date: today, sessionID: "session-main").replacingOccurrences(
+            of: #""cache_creation_input_tokens":30"#,
+            with: #""cache_creation":{"ephemeral_1h_input_tokens":20},"cache_creation_input_tokens":30"#)
+        XCTAssertTrue(line.contains("ephemeral_1h"))
+        try writeJSONL([line], to: fixture.project.appendingPathComponent("session-main.jsonl"), mtime: Date())
+        let expected = CostCalculator.cost(modelId: "claude-opus-5", input: 100, output: 10, cacheRead: 20, cacheCreation: 30,
+                                           oneHourCacheCreation: 20)
+        let live = LiveStatsService.scanToday(projectsDirectories: [fixture.projects.path], startOfDay: calendar.startOfDay(for: today))
+        XCTAssertEqual(live.cost, expected, accuracy: 1e-9)
+        let yearly = YearlyHistoryService.scan(projectsDirs: [fixture.projects.path])
+        XCTAssertEqual(try XCTUnwrap(yearly.dayStats.values.first).cost, expected, accuracy: 1e-9)
+        XCTAssertEqual(yearly.modelBreakdown["claude-opus-5"]?.oneHourCacheCreation, 20)
+        XCTAssertEqual(try XCTUnwrap(ProjectService.scanAllProjects(dirs: [fixture.projects.path]).first).estimatedCost, expected,
+                       accuracy: 1e-9)
+    }
+
     func testLocatorDiscoversAllProfilesAndNestedSubagentLayout() throws {
         let home = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)

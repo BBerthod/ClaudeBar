@@ -290,4 +290,35 @@ final class CostCalculatorTests: XCTestCase {
         ])
         XCTAssertEqual(percent, 90.0, accuracy: 0.001)
     }
+
+    // MARK: - One-hour cache writes
+
+    func testAnHoursCacheWriteCostsTwiceTheInputPrice() {
+        let million = 1_000_000
+        func cost(oneHour: Int) -> Double {
+            CostCalculator.cost(modelId: "claude-opus-5", input: 0, output: 0, cacheRead: 0, cacheCreation: million,
+                                oneHourCacheCreation: oneHour)
+        }
+        XCTAssertEqual(cost(oneHour: 0), 6.25, accuracy: 0.001)
+        XCTAssertEqual(cost(oneHour: million), 10, accuracy: 0.001)
+        XCTAssertEqual(cost(oneHour: million / 2), 8.125, accuracy: 0.001)
+    }
+
+    func testAModelsSummaryPricesItsHoursCacheWrites() {
+        let summaries = ModelBreakdown.summaries(from: [
+            "claude-opus-5": ModelTokenBreakdown(cacheCreation: 1_000_000, oneHourCacheCreation: 500_000),
+        ])
+        XCTAssertEqual(summaries.map(\.cost), [8.125])
+    }
+
+    func testHowManyCacheWritesWereForAnHour() {
+        func oneHour(_ total: Int, _ breakdown: [String: Any]?) -> Int {
+            var usage: [String: Any] = ["cache_creation_input_tokens": total]
+            usage["cache_creation"] = breakdown
+            return CostCalculator.oneHourCacheWrites(inUsage: usage)
+        }
+        XCTAssertEqual(oneHour(30, ["ephemeral_1h_input_tokens": 20, "ephemeral_5m_input_tokens": 10]), 20)
+        XCTAssertEqual(oneHour(30, nil), 0, "an older transcript does not say")
+        XCTAssertEqual(oneHour(0, ["ephemeral_1h_input_tokens": 20]), 0, "never more than there were in all")
+    }
 }
