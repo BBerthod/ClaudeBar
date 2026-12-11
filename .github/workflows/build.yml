@@ -41,11 +41,12 @@ jobs:
 
       - name: Unit tests
         # Snapshot tests depend on the runner's exact text rasterisation and are
-        # validated locally; every other suite runs here.
+        # validated locally; every other suite runs here (ModelCatalogSnapshotTests too,
+        # which a plain "SnapshotTests" pattern would also skip).
         shell: bash
         run: |
           set -o pipefail
-          if ! swift test --skip SnapshotTests > test.log 2>&1; then
+          if ! swift test --skip 'ClaudeBarTests\.SnapshotTests' > test.log 2>&1; then
             echo "::error::swift test failed — failing cases and errors:"
             grep -E "error:|failed|Fatal error" test.log | head -60
             tail -20 test.log
