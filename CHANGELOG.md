@@ -4,6 +4,9 @@ All notable changes to ClaudeBar are documented here.
 
 ## [Unreleased]
 
+### Fixed
+- A Claude model the price list does not have is priced as the newest plain model of its family, not as that model's fast mode or a reseller's dearer entry for it; `gpt-35` counts as version 3.5, not 35.
+
 ## [1.4.3] — 2026-09-24
 
 ### Changed
