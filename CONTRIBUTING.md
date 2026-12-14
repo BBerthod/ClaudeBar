@@ -94,7 +94,7 @@ swift test
 - **Snapshot testing**: View snapshots (`StatCard`, `Sparkline`, `ContributionGraph`) are powered by `swift-snapshot-testing` with a `0.98` perceptual precision tolerance (`assertSnapshot(..., as: .image(perceptualPrecision: 0.98))`).
 - **CI test execution**: In CI (`.github/workflows/build.yml`), snapshot tests are excluded via:
   ```bash
-  swift test --skip SnapshotTests
+  swift test --skip 'ClaudeBarTests\.SnapshotTests'
   ```
   Snapshot tests depend on exact macOS text rasterization and are validated locally.
 - **Compiler warnings**: The CI build workflow treats warnings as fatal (`warning:` detected in build logs fails the workflow). Make sure release builds compile cleanly:

@@ -10,6 +10,7 @@ final class GeminiActivityService {
 
     private let cliDirectory: URL
     private let now: () -> Date
+    private let calendar: Calendar
     private let disablePolling: Bool
     private let watcher = FileWatcher()
     private nonisolated let refreshTimer = ServiceTimer()
@@ -18,10 +19,12 @@ final class GeminiActivityService {
     init(
         cliDirectory: URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".gemini/antigravity-cli"),
         now: @escaping () -> Date = Date.init,
+        calendar: Calendar = .current,
         disablePolling: Bool = false
     ) {
         self.cliDirectory = cliDirectory
         self.now = now
+        self.calendar = calendar
         self.disablePolling = disablePolling
         var isDirectory: ObjCBool = false
         isInstalled = FileManager.default.fileExists(atPath: cliDirectory.path, isDirectory: &isDirectory) && isDirectory.boolValue
@@ -52,7 +55,7 @@ final class GeminiActivityService {
             }
         }
         let directory = cliDirectory
-        let startOfDay = Calendar.current.startOfDay(for: now())
+        let startOfDay = calendar.startOfDay(for: now())
         let result = await Task.detached(priority: .utility) {
             Self.readActivity(directory: directory, startOfDay: startOfDay)
         }.value
