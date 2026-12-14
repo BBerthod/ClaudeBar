@@ -206,8 +206,10 @@ final class OmlxUsageServiceTests: XCTestCase {
         guard let resolved = realpath(directory.path, nil) else { return 0 }
         let prefix = String(cString: resolved)
         free(resolved)
+        // Enumerate /dev/fd instead of 0..<getdtablesize() (which can be 1M+ under high RLIMIT_NOFILE).
+        let openFds = (try? FileManager.default.contentsOfDirectory(atPath: "/dev/fd"))?.compactMap(Int32.init) ?? []
         var buffer = [CChar](repeating: 0, count: Int(MAXPATHLEN))
-        return (0..<getdtablesize()).filter { fd in
+        return openFds.filter { fd in
             fcntl(fd, F_GETPATH, &buffer) == 0 && String(cString: buffer).hasPrefix(prefix)
         }.count
     }
