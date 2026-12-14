@@ -4,6 +4,9 @@ All notable changes to ClaudeBar are documented here.
 
 ## [Unreleased]
 
+### Fixed
+- Active sessions in a folder whose path has a dot, a space, an underscore or another special character show their context use, resume cost and last activity: Claude Code replaces each of these with `-` in the transcript folder's name, not only `/`.
+
 ## [1.4.3] — 2026-09-24
 
 ### Changed
